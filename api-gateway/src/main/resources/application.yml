@@ -19,6 +19,13 @@ spring:
               predicates:
                 - Path=/api/v1/pedidos
                 - Method=GET,POST
+            # EI: revisión de un pedido. Ruta específica solo para POST; la lectura interna
+            # GET /api/v1/pedidos/revisiones no se publica.
+            - id: pedidos-revision
+              uri: lb://pedidos-service
+              predicates:
+                - Path=/api/v1/pedidos/{id}/revisiones
+                - Method=POST
             - id: reportes
               uri: lb://pedidos-reportes-service
               predicates:
