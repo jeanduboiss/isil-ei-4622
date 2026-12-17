@@ -147,6 +147,14 @@ La colección y el entorno también se importan en Postman (Runner). Cada corrid
 - Núcleo de la PA4 reutilizado: repositorio JDBC, servicio transaccional, controlador y JSP de supervisión de `sistema-pedidos-springboot` (fork `jeanduboiss/isil-2026-ii`, rama `feature/pa4-dubois`, commit `9701771`). En la EI se migró la revisión a `pedidos-service` y la vista consume el Gateway.
 - Cambios nuevos por proyecto: ver `git log --stat bbf5df4..HEAD` y el informe.
 
+## Aporte individual
+
+Trabajo individual de Jean Franco Dubois Benites (Grupo 6 en ISIL+, sin otros integrantes declarados). Todos los commits de `feature/ei-grupo-06` son suyos; la matriz de tareas, archivos y pruebas está en el informe.
+
+## Demostración para el video
+
+`bash scripts/demo_video.sh` recorre C1, C2, C3 y la ruta de reserva no publicada, con una pausa por paso.
+
 ## Limitaciones conocidas
 
 - Una reserva confirmada en Inventario no se revierte si luego falla MySQL (`@Transactional` no cubre HTTP). No se repite el POST de reserva ni de revisión tras un timeout. El análisis está en el informe (caso A1).
