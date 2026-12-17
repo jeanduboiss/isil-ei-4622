@@ -4,6 +4,9 @@ import com.isil.pe.exception.PedidoException;
 import com.isil.pe.exception.PedidoNoEncontradoException;
 import com.isil.pe.exception.PedidoYaRevisadoException;
 import com.isil.pe.inventario.InventarioNoDisponibleException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -13,6 +16,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class PedidoApiAdvice {
+
+  private static final Logger log = LoggerFactory.getLogger(PedidoApiAdvice.class);
 
   @ExceptionHandler(PedidoException.class)
   ProblemDetail negocio(PedidoException e) {
@@ -44,5 +49,15 @@ public class PedidoApiAdvice {
   ProblemDetail solicitudMalFormada(Exception e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
         "La solicitud no tiene el formato esperado.");
+  }
+
+  /**
+   * Fallo de base de datos: la transacción local ya se revirtió. No se expone el detalle técnico.
+   */
+  @ExceptionHandler(DataAccessException.class)
+  ProblemDetail baseDeDatos(DataAccessException e) {
+    log.error("Fallo de base de datos; la transacción local se revirtió.", e);
+    return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+        "No se pudo completar la operación. La transacción se revirtió y no se guardaron cambios.");
   }
 }
