@@ -58,6 +58,6 @@ public class PedidoApiAdvice {
   ProblemDetail baseDeDatos(DataAccessException e) {
     log.error("Fallo de base de datos; la transacción local se revirtió.", e);
     return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
-        "No se pudo completar la operación. La transacción se revirtió y no se guardaron cambios.");
+        "No se pudo completar la operación en la base de datos de Pedidos. Los cambios locales se revirtieron.");
   }
 }
