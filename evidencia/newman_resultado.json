@@ -1,0 +1,5269 @@
+{
+  "collection": {
+    "_": {
+      "postman_id": "c976acfe-3662-5119-88ab-60c2d7bffeb1"
+    },
+    "item": [
+      {
+        "id": "7563765e-e13a-4eff-a400-495f828271ea",
+        "name": "01 Registro de pedido (C1)",
+        "request": {
+          "description": {
+            "content": "Crea un pedido pasando por el Gateway; Pedidos reserva stock en Jakarta (SQL Server).",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "pedidos"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"cliente\":\"{{cliente}}\",\"productoCodigo\":\"TEC-001\",\"cantidad\":1}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "fb57de52-8176-4be4-ae20-49826b4705ee",
+              "type": "text/javascript",
+              "exec": [
+                "pm.environment.set('cliente', 'Postman ' + Date.now());"
+              ],
+              "_lastExecutionId": "d9c8f047-153e-4fa9-8166-056ab64a5455"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "f7514ae6-e72a-4f67-8333-d48fb43bc030",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "const j = pm.response.json();",
+                "pm.test('DTO con id y total = precio x cantidad', () => {",
+                "  pm.expect(j.id).to.be.a('number');",
+                "  pm.expect(j.cliente).to.eql(pm.environment.get('cliente'));",
+                "  pm.expect(Number(j.total)).to.eql(Number(j.precioUnitario) * j.cantidad);",
+                "});",
+                "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                "pm.environment.set('pedidoId', j.id);"
+              ],
+              "_lastExecutionId": "592f145a-aac1-42b7-8308-26504e732cb1"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fd98a70b-844a-445e-9d73-6e4d91e884df",
+        "name": "02 Registro de segundo pedido, queda pendiente",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "pedidos"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"cliente\":\"{{cliente}} pendiente\",\"productoCodigo\":\"TEC-001\",\"cantidad\":2}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "c9ac2e93-12d2-42a8-81c3-986d2bc4eda3",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "const j = pm.response.json();",
+                "pm.test('Nuevo ID distinto del primero', () => pm.expect(j.id).to.not.eql(Number(pm.environment.get('pedidoId'))));",
+                "pm.environment.set('pedidoPendienteId', j.id);"
+              ],
+              "_lastExecutionId": "9d324403-29d0-4b86-b40c-6eb9d4ba7b22"
+            }
+          }
+        ]
+      },
+      {
+        "id": "e665c883-d8c5-4916-be4f-62d1f0925949",
+        "name": "03 Revisión válida (C2)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "{{pedidoId}}",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"Conforme\"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "a58130ae-de6a-4092-8ad7-b4395d520e0c",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "const j = pm.response.json();",
+                "pm.test('DTO: pedidoId, revisado, observacion, fechaRevision', () => {",
+                "  pm.expect(j.pedidoId).to.eql(Number(pm.environment.get('pedidoId')));",
+                "  pm.expect(j.revisado).to.eql(true);",
+                "  pm.expect(j.observacion).to.eql('Conforme');",
+                "  pm.expect(j.fechaRevision).to.be.a('string');",
+                "});"
+              ],
+              "_lastExecutionId": "b5e2283d-fcfd-4862-9dcd-927e2e9e6e9d"
+            }
+          }
+        ]
+      },
+      {
+        "id": "90e27257-5620-444c-9575-7bb7d9d11d99",
+        "name": "04 Revisión duplicada, 409 (C3)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "{{pedidoId}}",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"Otra observación\"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "72b02fba-bc32-45b3-97b4-491b34d8c5db",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                "const j = pm.response.json();",
+                "pm.test('Mensaje del contrato y sin traza técnica', () => {",
+                "  pm.expect(j.detail).to.include('ya fue revisado');",
+                "  pm.expect(JSON.stringify(j)).to.not.include('Exception');",
+                "});"
+              ],
+              "_lastExecutionId": "1d7a4063-5123-4de5-bd0e-a4b87dff5886"
+            }
+          }
+        ]
+      },
+      {
+        "id": "9f1a2198-db91-4981-b046-548f9d3d84b7",
+        "name": "05 Observación vacía, 400 (C4)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "{{pedidoPendienteId}}",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"   \"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "de0eeb2d-697c-4402-a70a-05c6382fbd83",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                "pm.test('Detalle menciona la observación', () => pm.expect(pm.response.json().detail).to.include('observación'));"
+              ],
+              "_lastExecutionId": "5b90b552-e7c0-4354-b8a6-83713b6ebf66"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fef90bed-2850-4739-82b8-89eb3278331c",
+        "name": "06 ID inexistente, 404 (C4)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "999999",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"Conforme\"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "18eb1c80-ba01-4272-8982-7fdf05a0e058",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                "pm.test('Detalle menciona el ID', () => pm.expect(pm.response.json().detail).to.include('999999'));"
+              ],
+              "_lastExecutionId": "e4aabac0-b2f3-4274-955a-145c74396934"
+            }
+          }
+        ]
+      },
+      {
+        "id": "34760b99-a30d-49b3-8907-432732197a1c",
+        "name": "07 Estado inválido, 400 (C4)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [
+              {
+                "key": "estado",
+                "value": "ANULADO"
+              }
+            ],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "92d4a829-3177-4e47-9231-7bb807b1fc26",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                "pm.test('Mensaje del contrato', () => pm.expect(pm.response.json().detail).to.include('PENDIENTE o REVISADO'));"
+              ],
+              "_lastExecutionId": "f6e5e091-b534-4292-9433-6914cfa31d1b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "1ff690b3-f14c-459e-9f09-e772f44238f9",
+        "name": "08 Listado filtrado PENDIENTE y REVISADO (C5)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [
+              {
+                "key": "estado",
+                "value": "PENDIENTE"
+              }
+            ],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "8378baf4-c6eb-4180-be1e-330322a18a89",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const lista = pm.response.json();",
+                "pm.test('Todos pendientes, con observación y fecha nulas', () => {",
+                "  pm.expect(lista).to.be.an('array').that.is.not.empty;",
+                "  lista.forEach(f => { pm.expect(f.revisado).to.eql(false); pm.expect(f.observacion).to.eql(null); pm.expect(f.fechaRevision).to.eql(null); });",
+                "});",
+                "pm.test('Incluye el pedido pendiente creado', () => pm.expect(lista.map(f => f.pedidoId)).to.include(Number(pm.environment.get('pedidoPendienteId'))));",
+                "pm.test('No incluye el pedido revisado', () => pm.expect(lista.map(f => f.pedidoId)).to.not.include(Number(pm.environment.get('pedidoId'))));",
+                "pm.test('Campos del contrato', () => ['pedidoId','cliente','productoCodigo','total','revisado','observacion','fechaRevision'].forEach(k => pm.expect(lista[0]).to.have.property(k)));"
+              ],
+              "_lastExecutionId": "cb3752e1-6a65-44ae-a142-f33531b19f1c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fe806b41-1e7a-4fa2-892c-14808fe3683f",
+        "name": "09 Listado REVISADO (C5)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [
+              {
+                "key": "estado",
+                "value": "REVISADO"
+              }
+            ],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "e056e6ba-5955-40af-9260-c5f30307772d",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const lista = pm.response.json();",
+                "const fila = lista.find(f => f.pedidoId === Number(pm.environment.get('pedidoId')));",
+                "pm.test('Todos revisados', () => lista.forEach(f => pm.expect(f.revisado).to.eql(true)));",
+                "pm.test('El pedido revisado trae observación y fecha', () => {",
+                "  pm.expect(fila).to.not.be.undefined;",
+                "  pm.expect(fila.observacion).to.eql('Conforme');",
+                "  pm.expect(fila.fechaRevision).to.be.a('string');",
+                "});"
+              ],
+              "_lastExecutionId": "8469ba18-381d-43cf-8344-b7fdbf3416d5"
+            }
+          }
+        ]
+      },
+      {
+        "id": "8009a5be-3795-4367-8db4-e0344051e394",
+        "name": "10 Resumen de revisiones (C5)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "estadisticas",
+              "revisiones"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "d2391622-ced9-4f54-bfc1-19988d6d1ef2",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const r = pm.response.json();",
+                "pm.test('Totales coherentes', () => {",
+                "  pm.expect(r.totalPedidos).to.eql(r.totalRevisados + r.totalPendientes);",
+                "  pm.expect(r.totalRevisados).to.be.at.least(1);",
+                "  pm.expect(r.totalPendientes).to.be.at.least(1);",
+                "});",
+                "pm.test('Porcentaje = revisados / total', () => pm.expect(r.porcentajeRevisado).to.be.closeTo(r.totalRevisados * 100 / r.totalPedidos, 0.01));"
+              ],
+              "_lastExecutionId": "bb2a2765-3f7f-4fc0-a0fc-e7ef42edfb2f"
+            }
+          }
+        ]
+      },
+      {
+        "id": "d1b67cd1-4f07-49b8-8053-5dace37766b1",
+        "name": "11 Stock público por Gateway (C7)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "inventario",
+              "productos",
+              "codigo",
+              "TEC-001",
+              "stock"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "60ffe3fa-dde4-44d7-a9c3-bd0d886e9da9",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('JSON con stock numérico', () => pm.expect(pm.response.json().stock).to.be.a('number'));"
+              ],
+              "_lastExecutionId": "96631cf2-e562-4d22-adb8-6cfa1332ea4e"
+            }
+          }
+        ]
+      },
+      {
+        "id": "6c1cd634-d6a1-41c3-b1ed-0a2966d1be6c",
+        "name": "12 La reserva de stock NO está publicada (C7)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "inventario",
+              "productos",
+              "codigo",
+              "TEC-001",
+              "reservas"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"cantidad\":1}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "1fad19ad-da81-4681-ad10-17d83a728d8f",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('404: el Gateway no publica la reserva', () => pm.response.to.have.status(404));"
+              ],
+              "_lastExecutionId": "59283751-98b8-4a90-899b-f1d370132b6a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "c2d0ae1f-6f6c-4c0b-9828-4e8437cda03b",
+        "name": "13 Health del Gateway (C7)",
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "actuator",
+              "health"
+            ],
+            "host": [
+              "{{baseGateway}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "52233b33-a9cb-417f-a533-ed9eadf9d984",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 y status UP', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('UP'); });"
+              ],
+              "_lastExecutionId": "b0aac051-f00f-457d-803b-a3ae84bb178a"
+            }
+          }
+        ]
+      }
+    ],
+    "event": [],
+    "variable": [],
+    "info": {
+      "_postman_id": "c976acfe-3662-5119-88ab-60c2d7bffeb1",
+      "name": "EI 4622 - Revisión distribuida de pedidos",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+      "description": {
+        "content": "Pruebas de la EI por el Gateway (baseGateway). Cada ejecución crea sus propios pedidos; para repetir con datos limpios se ejecutan los scripts de reinicio de database/.",
+        "type": "text/plain"
+      }
+    }
+  },
+  "environment": {
+    "_": {
+      "postman_variable_scope": "environment"
+    },
+    "id": "f89b47b4-2f8d-51b5-9147-6f690b84ce3b",
+    "name": "EI Local",
+    "values": [
+      {
+        "type": "any",
+        "value": "http://localhost:18080",
+        "key": "baseGateway"
+      },
+      {
+        "type": "any",
+        "value": "Postman 1797534524051",
+        "key": "cliente"
+      },
+      {
+        "type": "any",
+        "value": 4,
+        "key": "pedidoId"
+      },
+      {
+        "type": "any",
+        "value": 5,
+        "key": "pedidoPendienteId"
+      }
+    ]
+  },
+  "globals": {
+    "id": "1621f35f-a35a-45bf-9ef7-3f6dcda63a2b",
+    "values": []
+  },
+  "run": {
+    "stats": {
+      "iterations": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "items": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "scripts": {
+        "total": 14,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequests": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "requests": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "tests": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "assertions": {
+        "total": 30,
+        "pending": 0,
+        "failed": 0
+      },
+      "testScripts": {
+        "total": 13,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequestScripts": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "timings": {
+      "responseAverage": 23.23076923076923,
+      "responseMin": 3,
+      "responseMax": 90,
+      "responseSd": 27.10706364415527,
+      "dnsAverage": 0,
+      "dnsMin": 0,
+      "dnsMax": 0,
+      "dnsSd": 0,
+      "firstByteAverage": 0,
+      "firstByteMin": 0,
+      "firstByteMax": 0,
+      "firstByteSd": 0,
+      "started": 1797534524030,
+      "completed": 1797534524535
+    },
+    "executions": [
+      {
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 13,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "1a61fd61-a59f-4df8-85dc-c4d0b488c560",
+          "httpRequestId": "917ff473-fbc3-4bea-b183-be0748072535"
+        },
+        "item": {
+          "id": "7563765e-e13a-4eff-a400-495f828271ea",
+          "name": "01 Registro de pedido (C1)",
+          "request": {
+            "description": {
+              "content": "Crea un pedido pasando por el Gateway; Pedidos reserva stock en Jakarta (SQL Server).",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "pedidos"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cliente\":\"{{cliente}}\",\"productoCodigo\":\"TEC-001\",\"cantidad\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "fb57de52-8176-4be4-ae20-49826b4705ee",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('cliente', 'Postman ' + Date.now());"
+                ],
+                "_lastExecutionId": "d9c8f047-153e-4fa9-8166-056ab64a5455"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "f7514ae6-e72a-4f67-8333-d48fb43bc030",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('DTO con id y total = precio x cantidad', () => {",
+                  "  pm.expect(j.id).to.be.a('number');",
+                  "  pm.expect(j.cliente).to.eql(pm.environment.get('cliente'));",
+                  "  pm.expect(Number(j.total)).to.eql(Number(j.precioUnitario) * j.cantidad);",
+                  "});",
+                  "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.environment.set('pedidoId', j.id);"
+                ],
+                "_lastExecutionId": "592f145a-aac1-42b7-8308-26504e732cb1"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "Crea un pedido pasando por el Gateway; Pedidos reserva stock en Jakarta (SQL Server).",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "pedidos"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "45c47642-363f-47fa-a8b4-244ae461a4a2",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "75",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"cliente\":\"Postman 1797534524051\",\"productoCodigo\":\"TEC-001\",\"cantidad\":1}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "976039cf-9ffa-4725-9c34-9bc25ee39861",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "185"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              105,
+              100,
+              34,
+              58,
+              52,
+              44,
+              34,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              58,
+              34,
+              80,
+              111,
+              115,
+              116,
+              109,
+              97,
+              110,
+              32,
+              49,
+              55,
+              57,
+              55,
+              53,
+              51,
+              52,
+              53,
+              50,
+              52,
+              48,
+              53,
+              49,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              67,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              84,
+              69,
+              67,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              78,
+              111,
+              109,
+              98,
+              114,
+              101,
+              34,
+              58,
+              34,
+              84,
+              101,
+              99,
+              108,
+              97,
+              100,
+              111,
+              34,
+              44,
+              34,
+              112,
+              114,
+              101,
+              99,
+              105,
+              111,
+              85,
+              110,
+              105,
+              116,
+              97,
+              114,
+              105,
+              111,
+              34,
+              58,
+              49,
+              50,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              99,
+              97,
+              110,
+              116,
+              105,
+              100,
+              97,
+              100,
+              34,
+              58,
+              49,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              49,
+              50,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              34,
+              58,
+              34,
+              50,
+              48,
+              50,
+              54,
+              45,
+              49,
+              50,
+              45,
+              49,
+              55,
+              84,
+              49,
+              52,
+              58,
+              48,
+              56,
+              58,
+              52,
+              52,
+              46,
+              49,
+              50,
+              48,
+              50,
+              53,
+              51,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 81,
+          "responseSize": 185
+        },
+        "id": "7563765e-e13a-4eff-a400-495f828271ea",
+        "assertions": [
+          {
+            "assertion": "201 Created",
+            "skipped": false
+          },
+          {
+            "assertion": "DTO con id y total = precio x cantidad",
+            "skipped": false
+          },
+          {
+            "assertion": "Content-Type JSON",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "4d329512-86b9-49d9-9fc5-a043efac33f4",
+          "length": 13,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "dcab6f64-9b3f-4632-a33f-fe0d4651da40"
+        },
+        "item": {
+          "id": "fd98a70b-844a-445e-9d73-6e4d91e884df",
+          "name": "02 Registro de segundo pedido, queda pendiente",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "pedidos"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cliente\":\"{{cliente}} pendiente\",\"productoCodigo\":\"TEC-001\",\"cantidad\":2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c9ac2e93-12d2-42a8-81c3-986d2bc4eda3",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Nuevo ID distinto del primero', () => pm.expect(j.id).to.not.eql(Number(pm.environment.get('pedidoId'))));",
+                  "pm.environment.set('pedidoPendienteId', j.id);"
+                ],
+                "_lastExecutionId": "9d324403-29d0-4b86-b40c-6eb9d4ba7b22"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "pedidos"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "9b4e70b9-87d0-4207-b075-b62dbf83a8f1",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "85",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"cliente\":\"Postman 1797534524051 pendiente\",\"productoCodigo\":\"TEC-001\",\"cantidad\":2}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "f06ce38f-7d74-4437-b15f-df73bfd5890a",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "195"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              105,
+              100,
+              34,
+              58,
+              53,
+              44,
+              34,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              58,
+              34,
+              80,
+              111,
+              115,
+              116,
+              109,
+              97,
+              110,
+              32,
+              49,
+              55,
+              57,
+              55,
+              53,
+              51,
+              52,
+              53,
+              50,
+              52,
+              48,
+              53,
+              49,
+              32,
+              112,
+              101,
+              110,
+              100,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              67,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              84,
+              69,
+              67,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              78,
+              111,
+              109,
+              98,
+              114,
+              101,
+              34,
+              58,
+              34,
+              84,
+              101,
+              99,
+              108,
+              97,
+              100,
+              111,
+              34,
+              44,
+              34,
+              112,
+              114,
+              101,
+              99,
+              105,
+              111,
+              85,
+              110,
+              105,
+              116,
+              97,
+              114,
+              105,
+              111,
+              34,
+              58,
+              49,
+              50,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              99,
+              97,
+              110,
+              116,
+              105,
+              100,
+              97,
+              100,
+              34,
+              58,
+              50,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              50,
+              52,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              34,
+              58,
+              34,
+              50,
+              48,
+              50,
+              54,
+              45,
+              49,
+              50,
+              45,
+              49,
+              55,
+              84,
+              49,
+              52,
+              58,
+              48,
+              56,
+              58,
+              52,
+              52,
+              46,
+              50,
+              53,
+              50,
+              51,
+              56,
+              51,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 90,
+          "responseSize": 195
+        },
+        "id": "fd98a70b-844a-445e-9d73-6e4d91e884df",
+        "assertions": [
+          {
+            "assertion": "201 Created",
+            "skipped": false
+          },
+          {
+            "assertion": "Nuevo ID distinto del primero",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "00ac69af-2f17-4ab9-b0ac-451398cae242",
+          "length": 13,
+          "cycles": 1,
+          "position": 2,
+          "iteration": 0,
+          "httpRequestId": "b332ab81-97f7-4bfa-83a1-177776442249"
+        },
+        "item": {
+          "id": "e665c883-d8c5-4916-be4f-62d1f0925949",
+          "name": "03 Revisión válida (C2)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "pedidos",
+                "{{pedidoId}}",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"observacion\":\"Conforme\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "a58130ae-de6a-4092-8ad7-b4395d520e0c",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('DTO: pedidoId, revisado, observacion, fechaRevision', () => {",
+                  "  pm.expect(j.pedidoId).to.eql(Number(pm.environment.get('pedidoId')));",
+                  "  pm.expect(j.revisado).to.eql(true);",
+                  "  pm.expect(j.observacion).to.eql('Conforme');",
+                  "  pm.expect(j.fechaRevision).to.be.a('string');",
+                  "});"
+                ],
+                "_lastExecutionId": "b5e2283d-fcfd-4862-9dcd-927e2e9e6e9d"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "4",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "d25b6304-8ce8-41ca-8349-968a055c43b7",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "26",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"Conforme\"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "bba60720-625b-4e5d-8fa5-4ce46be497e3",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "93"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              73,
+              100,
+              34,
+              58,
+              52,
+              44,
+              34,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              58,
+              116,
+              114,
+              117,
+              101,
+              44,
+              34,
+              111,
+              98,
+              115,
+              101,
+              114,
+              118,
+              97,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              67,
+              111,
+              110,
+              102,
+              111,
+              114,
+              109,
+              101,
+              34,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              82,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              50,
+              48,
+              50,
+              54,
+              45,
+              49,
+              50,
+              45,
+              49,
+              55,
+              84,
+              49,
+              52,
+              58,
+              48,
+              56,
+              58,
+              52,
+              52,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 10,
+          "responseSize": 93
+        },
+        "id": "e665c883-d8c5-4916-be4f-62d1f0925949",
+        "assertions": [
+          {
+            "assertion": "201 Created",
+            "skipped": false
+          },
+          {
+            "assertion": "DTO: pedidoId, revisado, observacion, fechaRevision",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "bff1cc9b-9b6a-4cc4-b0cd-839718f6cd42",
+          "length": 13,
+          "cycles": 1,
+          "position": 3,
+          "iteration": 0,
+          "httpRequestId": "70fadd22-691f-4b08-85a6-3ec10b9f68b0"
+        },
+        "item": {
+          "id": "90e27257-5620-444c-9575-7bb7d9d11d99",
+          "name": "04 Revisión duplicada, 409 (C3)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "pedidos",
+                "{{pedidoId}}",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"observacion\":\"Otra observación\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "72b02fba-bc32-45b3-97b4-491b34d8c5db",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "const j = pm.response.json();",
+                  "pm.test('Mensaje del contrato y sin traza técnica', () => {",
+                  "  pm.expect(j.detail).to.include('ya fue revisado');",
+                  "  pm.expect(JSON.stringify(j)).to.not.include('Exception');",
+                  "});"
+                ],
+                "_lastExecutionId": "1d7a4063-5123-4de5-bd0e-a4b87dff5886"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "4",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "7a29b1e9-8ddf-45d2-ac8b-d74163aee4ac",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "35",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"Otra observación\"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "9cbbe484-ffa7-45d1-8517-38c1e2500181",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              32,
+              52,
+              32,
+              121,
+              97,
+              32,
+              102,
+              117,
+              101,
+              32,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              46,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              115,
+              47,
+              52,
+              47,
+              114,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              101,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              57,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              80,
+              101,
+              100,
+              105,
+              100,
+              111,
+              32,
+              121,
+              97,
+              32,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 9,
+          "responseSize": 125
+        },
+        "id": "90e27257-5620-444c-9575-7bb7d9d11d99",
+        "assertions": [
+          {
+            "assertion": "409 Conflict",
+            "skipped": false
+          },
+          {
+            "assertion": "Mensaje del contrato y sin traza técnica",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "fc95e6f3-6b2e-4546-b587-2eb5daac96d0",
+          "length": 13,
+          "cycles": 1,
+          "position": 4,
+          "iteration": 0,
+          "httpRequestId": "f7dfa483-2b54-4544-9993-4e760fff445d"
+        },
+        "item": {
+          "id": "9f1a2198-db91-4981-b046-548f9d3d84b7",
+          "name": "05 Observación vacía, 400 (C4)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "pedidos",
+                "{{pedidoPendienteId}}",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"observacion\":\"   \"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "de0eeb2d-697c-4402-a70a-05c6382fbd83",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Detalle menciona la observación', () => pm.expect(pm.response.json().detail).to.include('observación'));"
+                ],
+                "_lastExecutionId": "5b90b552-e7c0-4354-b8a6-83713b6ebf66"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "5",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "98462d95-6ed1-4c3c-b4df-2b463caa647b",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "21",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"   \"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "8cad755e-998a-4e1a-a892-f9297928dd81",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              76,
+              97,
+              32,
+              111,
+              98,
+              115,
+              101,
+              114,
+              118,
+              97,
+              99,
+              105,
+              195,
+              179,
+              110,
+              32,
+              100,
+              101,
+              32,
+              108,
+              97,
+              32,
+              114,
+              101,
+              118,
+              105,
+              115,
+              105,
+              195,
+              179,
+              110,
+              32,
+              101,
+              115,
+              32,
+              111,
+              98,
+              108,
+              105,
+              103,
+              97,
+              116,
+              111,
+              114,
+              105,
+              97,
+              46,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              115,
+              47,
+              53,
+              47,
+              114,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              101,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              66,
+              97,
+              100,
+              32,
+              82,
+              101,
+              113,
+              117,
+              101,
+              115,
+              116,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 8,
+          "responseSize": 137
+        },
+        "id": "9f1a2198-db91-4981-b046-548f9d3d84b7",
+        "assertions": [
+          {
+            "assertion": "400 Bad Request",
+            "skipped": false
+          },
+          {
+            "assertion": "Detalle menciona la observación",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "48f74579-ff03-4bfc-92bb-b550f9f91069",
+          "length": 13,
+          "cycles": 1,
+          "position": 5,
+          "iteration": 0,
+          "httpRequestId": "965c39a4-4623-4246-886e-8bb1e354789a"
+        },
+        "item": {
+          "id": "fef90bed-2850-4739-82b8-89eb3278331c",
+          "name": "06 ID inexistente, 404 (C4)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "pedidos",
+                "999999",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"observacion\":\"Conforme\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "18eb1c80-ba01-4272-8982-7fdf05a0e058",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Detalle menciona el ID', () => pm.expect(pm.response.json().detail).to.include('999999'));"
+                ],
+                "_lastExecutionId": "e4aabac0-b2f3-4274-955a-145c74396934"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "pedidos",
+              "999999",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "7279b974-43f8-4289-b6d8-95a25fbf8a15",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "26",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"observacion\":\"Conforme\"}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "1713c820-86b8-49f6-95d4-4fbe825d02fa",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              78,
+              111,
+              32,
+              101,
+              120,
+              105,
+              115,
+              116,
+              101,
+              32,
+              101,
+              108,
+              32,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              32,
+              99,
+              111,
+              110,
+              32,
+              73,
+              68,
+              32,
+              57,
+              57,
+              57,
+              57,
+              57,
+              57,
+              46,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              115,
+              47,
+              57,
+              57,
+              57,
+              57,
+              57,
+              57,
+              47,
+              114,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              101,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              52,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              80,
+              101,
+              100,
+              105,
+              100,
+              111,
+              32,
+              110,
+              111,
+              32,
+              101,
+              110,
+              99,
+              111,
+              110,
+              116,
+              114,
+              97,
+              100,
+              111,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 14,
+          "responseSize": 138
+        },
+        "id": "fef90bed-2850-4739-82b8-89eb3278331c",
+        "assertions": [
+          {
+            "assertion": "404 Not Found",
+            "skipped": false
+          },
+          {
+            "assertion": "Detalle menciona el ID",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "2ead176b-38ec-4d9a-ace7-5427e51fa536",
+          "length": 13,
+          "cycles": 1,
+          "position": 6,
+          "iteration": 0,
+          "httpRequestId": "98e51ed3-869f-46bf-b5df-ce069433944f"
+        },
+        "item": {
+          "id": "34760b99-a30d-49b3-8907-432732197a1c",
+          "name": "07 Estado inválido, 400 (C4)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "reportes",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ANULADO"
+                }
+              ],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "92d4a829-3177-4e47-9231-7bb807b1fc26",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje del contrato', () => pm.expect(pm.response.json().detail).to.include('PENDIENTE o REVISADO'));"
+                ],
+                "_lastExecutionId": "f6e5e091-b534-4292-9433-6914cfa31d1b"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [
+              {
+                "key": "estado",
+                "value": "ANULADO"
+              }
+            ],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "8ed45530-8876-46b7-aec7-17fc04b28b99",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "bb4fa8d1-43c6-4fb6-b8c0-c6751190493b",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Connection",
+              "value": "close"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              34,
+              69,
+              108,
+              32,
+              101,
+              115,
+              116,
+              97,
+              100,
+              111,
+              32,
+              100,
+              101,
+              98,
+              101,
+              32,
+              115,
+              101,
+              114,
+              32,
+              80,
+              69,
+              78,
+              68,
+              73,
+              69,
+              78,
+              84,
+              69,
+              32,
+              111,
+              32,
+              82,
+              69,
+              86,
+              73,
+              83,
+              65,
+              68,
+              79,
+              46,
+              34,
+              44,
+              34,
+              105,
+              110,
+              115,
+              116,
+              97,
+              110,
+              99,
+              101,
+              34,
+              58,
+              34,
+              47,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              115,
+              45,
+              114,
+              101,
+              112,
+              111,
+              114,
+              116,
+              101,
+              115,
+              45,
+              115,
+              101,
+              114,
+              118,
+              105,
+              99,
+              101,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              115,
+              47,
+              114,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              101,
+              115,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              48,
+              44,
+              34,
+              116,
+              105,
+              116,
+              108,
+              101,
+              34,
+              58,
+              34,
+              69,
+              115,
+              116,
+              97,
+              100,
+              111,
+              32,
+              105,
+              110,
+              118,
+              195,
+              161,
+              108,
+              105,
+              100,
+              111,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 12,
+          "responseSize": 158
+        },
+        "id": "34760b99-a30d-49b3-8907-432732197a1c",
+        "assertions": [
+          {
+            "assertion": "400 Bad Request",
+            "skipped": false
+          },
+          {
+            "assertion": "Mensaje del contrato",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "1446ab8d-fb9b-4c21-bc49-e26d524acd13",
+          "length": 13,
+          "cycles": 1,
+          "position": 7,
+          "iteration": 0,
+          "httpRequestId": "87760ab0-a508-4585-bbfd-23591d1dfd77"
+        },
+        "item": {
+          "id": "1ff690b3-f14c-459e-9f09-e772f44238f9",
+          "name": "08 Listado filtrado PENDIENTE y REVISADO (C5)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "reportes",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                }
+              ],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8378baf4-c6eb-4180-be1e-330322a18a89",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "pm.test('Todos pendientes, con observación y fecha nulas', () => {",
+                  "  pm.expect(lista).to.be.an('array').that.is.not.empty;",
+                  "  lista.forEach(f => { pm.expect(f.revisado).to.eql(false); pm.expect(f.observacion).to.eql(null); pm.expect(f.fechaRevision).to.eql(null); });",
+                  "});",
+                  "pm.test('Incluye el pedido pendiente creado', () => pm.expect(lista.map(f => f.pedidoId)).to.include(Number(pm.environment.get('pedidoPendienteId'))));",
+                  "pm.test('No incluye el pedido revisado', () => pm.expect(lista.map(f => f.pedidoId)).to.not.include(Number(pm.environment.get('pedidoId'))));",
+                  "pm.test('Campos del contrato', () => ['pedidoId','cliente','productoCodigo','total','revisado','observacion','fechaRevision'].forEach(k => pm.expect(lista[0]).to.have.property(k)));"
+                ],
+                "_lastExecutionId": "cb3752e1-6a65-44ae-a142-f33531b19f1c"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [
+              {
+                "key": "estado",
+                "value": "PENDIENTE"
+              }
+            ],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "47f52914-79b3-448f-84a5-fa68e83d60c4",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "b05a1249-e720-4ce9-9c5b-2d002c28855c",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "432"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              91,
+              123,
+              34,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              73,
+              100,
+              34,
+              58,
+              53,
+              44,
+              34,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              58,
+              34,
+              80,
+              111,
+              115,
+              116,
+              109,
+              97,
+              110,
+              32,
+              49,
+              55,
+              57,
+              55,
+              53,
+              51,
+              52,
+              53,
+              50,
+              52,
+              48,
+              53,
+              49,
+              32,
+              112,
+              101,
+              110,
+              100,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              67,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              84,
+              69,
+              67,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              50,
+              52,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              58,
+              102,
+              97,
+              108,
+              115,
+              101,
+              44,
+              34,
+              111,
+              98,
+              115,
+              101,
+              114,
+              118,
+              97,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              110,
+              117,
+              108,
+              108,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              82,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              34,
+              58,
+              110,
+              117,
+              108,
+              108,
+              125,
+              44,
+              123,
+              34,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              73,
+              100,
+              34,
+              58,
+              51,
+              44,
+              34,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              58,
+              34,
+              82,
+              111,
+              115,
+              97,
+              32,
+              86,
+              101,
+              103,
+              97,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              67,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              84,
+              69,
+              67,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              49,
+              50,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              58,
+              102,
+              97,
+              108,
+              115,
+              101,
+              44,
+              34,
+              111,
+              98,
+              115,
+              101,
+              114,
+              118,
+              97,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              110,
+              117,
+              108,
+              108,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              82,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              34,
+              58,
+              110,
+              117,
+              108,
+              108,
+              125,
+              44,
+              123,
+              34,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              73,
+              100,
+              34,
+              58,
+              50,
+              44,
+              34,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              58,
+              34,
+              76,
+              117,
+              105,
+              115,
+              32,
+              82,
+              97,
+              109,
+              111,
+              115,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              67,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              77,
+              79,
+              78,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              56,
+              53,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              58,
+              102,
+              97,
+              108,
+              115,
+              101,
+              44,
+              34,
+              111,
+              98,
+              115,
+              101,
+              114,
+              118,
+              97,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              110,
+              117,
+              108,
+              108,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              82,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              34,
+              58,
+              110,
+              117,
+              108,
+              108,
+              125,
+              93
+            ]
+          },
+          "cookie": [],
+          "responseTime": 24,
+          "responseSize": 432
+        },
+        "id": "1ff690b3-f14c-459e-9f09-e772f44238f9",
+        "assertions": [
+          {
+            "assertion": "200 OK",
+            "skipped": false
+          },
+          {
+            "assertion": "Todos pendientes, con observación y fecha nulas",
+            "skipped": false
+          },
+          {
+            "assertion": "Incluye el pedido pendiente creado",
+            "skipped": false
+          },
+          {
+            "assertion": "No incluye el pedido revisado",
+            "skipped": false
+          },
+          {
+            "assertion": "Campos del contrato",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "47eae93a-c05c-449f-b181-80322ed0f8c6",
+          "length": 13,
+          "cycles": 1,
+          "position": 8,
+          "iteration": 0,
+          "httpRequestId": "2c2625e0-935d-4a15-a4bd-27ee33f73c6b"
+        },
+        "item": {
+          "id": "fe806b41-1e7a-4fa2-892c-14808fe3683f",
+          "name": "09 Listado REVISADO (C5)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "reportes",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "REVISADO"
+                }
+              ],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "e056e6ba-5955-40af-9260-c5f30307772d",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "const fila = lista.find(f => f.pedidoId === Number(pm.environment.get('pedidoId')));",
+                  "pm.test('Todos revisados', () => lista.forEach(f => pm.expect(f.revisado).to.eql(true)));",
+                  "pm.test('El pedido revisado trae observación y fecha', () => {",
+                  "  pm.expect(fila).to.not.be.undefined;",
+                  "  pm.expect(fila.observacion).to.eql('Conforme');",
+                  "  pm.expect(fila.fechaRevision).to.be.a('string');",
+                  "});"
+                ],
+                "_lastExecutionId": "8469ba18-381d-43cf-8344-b7fdbf3416d5"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [
+              {
+                "key": "estado",
+                "value": "REVISADO"
+              }
+            ],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "ca7a9409-dba5-44f7-ae42-39d663c5eb2a",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "503b91de-251b-4ff0-a7c9-75e61faca63f",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "331"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              91,
+              123,
+              34,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              73,
+              100,
+              34,
+              58,
+              52,
+              44,
+              34,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              58,
+              34,
+              80,
+              111,
+              115,
+              116,
+              109,
+              97,
+              110,
+              32,
+              49,
+              55,
+              57,
+              55,
+              53,
+              51,
+              52,
+              53,
+              50,
+              52,
+              48,
+              53,
+              49,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              67,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              84,
+              69,
+              67,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              49,
+              50,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              58,
+              116,
+              114,
+              117,
+              101,
+              44,
+              34,
+              111,
+              98,
+              115,
+              101,
+              114,
+              118,
+              97,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              67,
+              111,
+              110,
+              102,
+              111,
+              114,
+              109,
+              101,
+              34,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              82,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              50,
+              48,
+              50,
+              54,
+              45,
+              49,
+              50,
+              45,
+              49,
+              55,
+              84,
+              49,
+              52,
+              58,
+              48,
+              56,
+              58,
+              52,
+              52,
+              34,
+              125,
+              44,
+              123,
+              34,
+              112,
+              101,
+              100,
+              105,
+              100,
+              111,
+              73,
+              100,
+              34,
+              58,
+              49,
+              44,
+              34,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+              101,
+              34,
+              58,
+              34,
+              65,
+              110,
+              97,
+              32,
+              84,
+              111,
+              114,
+              114,
+              101,
+              115,
+              34,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              67,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              76,
+              65,
+              80,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              53,
+              48,
+              48,
+              48,
+              46,
+              48,
+              48,
+              44,
+              34,
+              114,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              58,
+              116,
+              114,
+              117,
+              101,
+              44,
+              34,
+              111,
+              98,
+              115,
+              101,
+              114,
+              118,
+              97,
+              99,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              67,
+              111,
+              110,
+              102,
+              111,
+              114,
+              109,
+              101,
+              34,
+              44,
+              34,
+              102,
+              101,
+              99,
+              104,
+              97,
+              82,
+              101,
+              118,
+              105,
+              115,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              50,
+              48,
+              50,
+              54,
+              45,
+              49,
+              50,
+              45,
+              49,
+              55,
+              84,
+              49,
+              52,
+              58,
+              48,
+              56,
+              58,
+              50,
+              53,
+              34,
+              125,
+              93
+            ]
+          },
+          "cookie": [],
+          "responseTime": 19,
+          "responseSize": 331
+        },
+        "id": "fe806b41-1e7a-4fa2-892c-14808fe3683f",
+        "assertions": [
+          {
+            "assertion": "200 OK",
+            "skipped": false
+          },
+          {
+            "assertion": "Todos revisados",
+            "skipped": false
+          },
+          {
+            "assertion": "El pedido revisado trae observación y fecha",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "6295c713-d2c4-4c9a-859b-83b701da683b",
+          "length": 13,
+          "cycles": 1,
+          "position": 9,
+          "iteration": 0,
+          "httpRequestId": "e3716af1-044a-4b28-9bd0-6d1c96ddad36"
+        },
+        "item": {
+          "id": "8009a5be-3795-4367-8db4-e0344051e394",
+          "name": "10 Resumen de revisiones (C5)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "reportes",
+                "estadisticas",
+                "revisiones"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d2391622-ced9-4f54-bfc1-19988d6d1ef2",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Totales coherentes', () => {",
+                  "  pm.expect(r.totalPedidos).to.eql(r.totalRevisados + r.totalPendientes);",
+                  "  pm.expect(r.totalRevisados).to.be.at.least(1);",
+                  "  pm.expect(r.totalPendientes).to.be.at.least(1);",
+                  "});",
+                  "pm.test('Porcentaje = revisados / total', () => pm.expect(r.porcentajeRevisado).to.be.closeTo(r.totalRevisados * 100 / r.totalPedidos, 0.01));"
+                ],
+                "_lastExecutionId": "bb2a2765-3f7f-4fc0-a0fc-e7ef42edfb2f"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "reportes",
+              "estadisticas",
+              "revisiones"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "b1d68eb8-265f-48c3-a9f6-07167bf0a192",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "e598cac9-8f92-4962-897f-431740087824",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "83"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              80,
+              101,
+              100,
+              105,
+              100,
+              111,
+              115,
+              34,
+              58,
+              53,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              82,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              115,
+              34,
+              58,
+              50,
+              44,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              80,
+              101,
+              110,
+              100,
+              105,
+              101,
+              110,
+              116,
+              101,
+              115,
+              34,
+              58,
+              51,
+              44,
+              34,
+              112,
+              111,
+              114,
+              99,
+              101,
+              110,
+              116,
+              97,
+              106,
+              101,
+              82,
+              101,
+              118,
+              105,
+              115,
+              97,
+              100,
+              111,
+              34,
+              58,
+              52,
+              48,
+              46,
+              48,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 14,
+          "responseSize": 83
+        },
+        "id": "8009a5be-3795-4367-8db4-e0344051e394",
+        "assertions": [
+          {
+            "assertion": "200 OK",
+            "skipped": false
+          },
+          {
+            "assertion": "Totales coherentes",
+            "skipped": false
+          },
+          {
+            "assertion": "Porcentaje = revisados / total",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "d030eb79-4320-403d-8668-8f6de61d504f",
+          "length": 13,
+          "cycles": 1,
+          "position": 10,
+          "iteration": 0,
+          "httpRequestId": "0651cc26-bf2a-454a-a926-3cedb4d24ccf"
+        },
+        "item": {
+          "id": "d1b67cd1-4f07-49b8-8053-5dace37766b1",
+          "name": "11 Stock público por Gateway (C7)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "inventario",
+                "productos",
+                "codigo",
+                "TEC-001",
+                "stock"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "60ffe3fa-dde4-44d7-a9c3-bd0d886e9da9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON con stock numérico', () => pm.expect(pm.response.json().stock).to.be.a('number'));"
+                ],
+                "_lastExecutionId": "96631cf2-e562-4d22-adb8-6cfa1332ea4e"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "inventario",
+              "productos",
+              "codigo",
+              "TEC-001",
+              "stock"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "2b5e1927-ba77-4e69-95ff-84105dc5f2c0",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "2591820d-b585-41bc-8eff-bf2faafd25f7",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Content-Length",
+              "value": "64"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              99,
+              111,
+              100,
+              105,
+              103,
+              111,
+              34,
+              58,
+              34,
+              84,
+              69,
+              67,
+              45,
+              48,
+              48,
+              49,
+              34,
+              44,
+              34,
+              100,
+              105,
+              115,
+              112,
+              111,
+              110,
+              105,
+              98,
+              108,
+              101,
+              34,
+              58,
+              116,
+              114,
+              117,
+              101,
+              44,
+              34,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              73,
+              100,
+              34,
+              58,
+              51,
+              44,
+              34,
+              115,
+              116,
+              111,
+              99,
+              107,
+              34,
+              58,
+              50,
+              54,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 12,
+          "responseSize": 64
+        },
+        "id": "d1b67cd1-4f07-49b8-8053-5dace37766b1",
+        "assertions": [
+          {
+            "assertion": "200 OK",
+            "skipped": false
+          },
+          {
+            "assertion": "JSON con stock numérico",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "d14c8a6e-7cdc-4017-8c9b-ea292fbe1ca8",
+          "length": 13,
+          "cycles": 1,
+          "position": 11,
+          "iteration": 0,
+          "httpRequestId": "2fd19acb-915c-4e0a-90cc-4cc0a1460dd5"
+        },
+        "item": {
+          "id": "6c1cd634-d6a1-41c3-b1ed-0a2966d1be6c",
+          "name": "12 La reserva de stock NO está publicada (C7)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "inventario",
+                "productos",
+                "codigo",
+                "TEC-001",
+                "reservas"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cantidad\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "1fad19ad-da81-4681-ad10-17d83a728d8f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404: el Gateway no publica la reserva', () => pm.response.to.have.status(404));"
+                ],
+                "_lastExecutionId": "59283751-98b8-4a90-899b-f1d370132b6a"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "inventario",
+              "productos",
+              "codigo",
+              "TEC-001",
+              "reservas"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "828d4570-05dc-450b-b33a-5c4e4d3e4732",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "14",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"cantidad\":1}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": {
+          "id": "af804a7c-ab2e-4fd0-bf82-ce541db36c30",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              116,
+              105,
+              109,
+              101,
+              115,
+              116,
+              97,
+              109,
+              112,
+              34,
+              58,
+              34,
+              50,
+              48,
+              50,
+              54,
+              45,
+              49,
+              50,
+              45,
+              49,
+              55,
+              84,
+              49,
+              57,
+              58,
+              48,
+              56,
+              58,
+              52,
+              52,
+              46,
+              53,
+              49,
+              51,
+              90,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              52,
+              48,
+              52,
+              44,
+              34,
+              101,
+              114,
+              114,
+              111,
+              114,
+              34,
+              58,
+              34,
+              78,
+              111,
+              116,
+              32,
+              70,
+              111,
+              117,
+              110,
+              100,
+              34,
+              44,
+              34,
+              112,
+              97,
+              116,
+              104,
+              34,
+              58,
+              34,
+              47,
+              97,
+              112,
+              105,
+              47,
+              118,
+              49,
+              47,
+              105,
+              110,
+              118,
+              101,
+              110,
+              116,
+              97,
+              114,
+              105,
+              111,
+              47,
+              112,
+              114,
+              111,
+              100,
+              117,
+              99,
+              116,
+              111,
+              115,
+              47,
+              99,
+              111,
+              100,
+              105,
+              103,
+              111,
+              47,
+              84,
+              69,
+              67,
+              45,
+              48,
+              48,
+              49,
+              47,
+              114,
+              101,
+              115,
+              101,
+              114,
+              118,
+              97,
+              115,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 6,
+          "responseSize": 135
+        },
+        "id": "6c1cd634-d6a1-41c3-b1ed-0a2966d1be6c",
+        "assertions": [
+          {
+            "assertion": "404: el Gateway no publica la reserva",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "24de17b1-e8bc-4f05-b13a-a476ce96f6d7",
+          "length": 13,
+          "cycles": 1,
+          "position": 12,
+          "iteration": 0,
+          "httpRequestId": "ed8b8039-0012-4ffe-bf11-0d4f4212e1bd"
+        },
+        "item": {
+          "id": "c2d0ae1f-6f6c-4c0b-9828-4e8437cda03b",
+          "name": "13 Health del Gateway (C7)",
+          "request": {
+            "description": {
+              "content": "",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "actuator",
+                "health"
+              ],
+              "host": [
+                "{{baseGateway}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "52233b33-a9cb-417f-a533-ed9eadf9d984",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 y status UP', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('UP'); });"
+                ],
+                "_lastExecutionId": "b0aac051-f00f-457d-803b-a3ae84bb178a"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "actuator",
+              "health"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "482f08b5-1967-4640-b56e-4cc5f717f522",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:18080",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "5b3b4fe0-9318-4caa-a903-a0a1f95c83b8",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/vnd.spring-boot.actuator.v3+json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 19:08:44 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              103,
+              114,
+              111,
+              117,
+              112,
+              115,
+              34,
+              58,
+              91,
+              34,
+              108,
+              105,
+              118,
+              101,
+              110,
+              101,
+              115,
+              115,
+              34,
+              44,
+              34,
+              114,
+              101,
+              97,
+              100,
+              105,
+              110,
+              101,
+              115,
+              115,
+              34,
+              93,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              34,
+              85,
+              80,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 3,
+          "responseSize": 49
+        },
+        "id": "c2d0ae1f-6f6c-4c0b-9828-4e8437cda03b",
+        "assertions": [
+          {
+            "assertion": "200 y status UP",
+            "skipped": false
+          }
+        ]
+      }
+    ],
+    "transfers": {
+      "responseTotal": 2125
+    },
+    "failures": [],
+    "error": null
+  }
+}

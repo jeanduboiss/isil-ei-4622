@@ -1,0 +1,92 @@
+newman
+
+EI 4622 - Revisión distribuida de pedidos
+
+→ 01 Registro de pedido (C1)
+  POST http://localhost:18080/api/v1/pedidos [201 Created, 347B, 81ms]
+  ✓  201 Created
+  ✓  DTO con id y total = precio x cantidad
+  ✓  Content-Type JSON
+
+→ 02 Registro de segundo pedido, queda pendiente
+  POST http://localhost:18080/api/v1/pedidos [201 Created, 357B, 90ms]
+  ✓  201 Created
+  ✓  Nuevo ID distinto del primero
+
+→ 03 Revisión válida (C2)
+  POST http://localhost:18080/api/v1/pedidos/4/revisiones [201 Created, 254B, 10ms]
+  ✓  201 Created
+  ✓  DTO: pedidoId, revisado, observacion, fechaRevision
+
+→ 04 Revisión duplicada, 409 (C3)
+  POST http://localhost:18080/api/v1/pedidos/4/revisiones [409 Conflict, 303B, 9ms]
+  ✓  409 Conflict
+  ✓  Mensaje del contrato y sin traza técnica
+
+→ 05 Observación vacía, 400 (C4)
+  POST http://localhost:18080/api/v1/pedidos/5/revisiones [400 Bad Request, 289B, 8ms]
+  ✓  400 Bad Request
+  ✓  Detalle menciona la observación
+
+→ 06 ID inexistente, 404 (C4)
+  POST http://localhost:18080/api/v1/pedidos/999999/revisiones [404 Not Found, 317B, 14ms]
+  ✓  404 Not Found
+  ✓  Detalle menciona el ID
+
+→ 07 Estado inválido, 400 (C4)
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=ANULADO [400 Bad Request, 310B, 12ms]
+  ✓  400 Bad Request
+  ✓  Mensaje del contrato
+
+→ 08 Listado filtrado PENDIENTE y REVISADO (C5)
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=PENDIENTE [200 OK, 589B, 24ms]
+  ✓  200 OK
+  ✓  Todos pendientes, con observación y fecha nulas
+  ✓  Incluye el pedido pendiente creado
+  ✓  No incluye el pedido revisado
+  ✓  Campos del contrato
+
+→ 09 Listado REVISADO (C5)
+  GET http://localhost:18080/api/v1/reportes/revisiones?estado=REVISADO [200 OK, 488B, 19ms]
+  ✓  200 OK
+  ✓  Todos revisados
+  ✓  El pedido revisado trae observación y fecha
+
+→ 10 Resumen de revisiones (C5)
+  GET http://localhost:18080/api/v1/reportes/estadisticas/revisiones [200 OK, 239B, 14ms]
+  ✓  200 OK
+  ✓  Totales coherentes
+  ✓  Porcentaje = revisados / total
+
+→ 11 Stock público por Gateway (C7)
+  GET http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/stock [200 OK, 220B, 12ms]
+  ✓  200 OK
+  ✓  JSON con stock numérico
+
+→ 12 La reserva de stock NO está publicada (C7)
+  POST http://localhost:18080/api/v1/inventario/productos/codigo/TEC-001/reservas [404 Not Found, 306B, 6ms]
+  ✓  404: el Gateway no publica la reserva
+
+→ 13 Health del Gateway (C7)
+  GET http://localhost:18080/actuator/health [200 OK, 241B, 3ms]
+  ✓  200 y status UP
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               13 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               13 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               30 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 505ms                                     │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 2.13kB (approx)                          │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 23ms [min: 3ms, max: 90ms, s.d.: 27ms] │
+└───────────────────────────────────────────────────────────────┘

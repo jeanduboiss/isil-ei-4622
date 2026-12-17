@@ -1,0 +1,4 @@
+{"detail":"El servicio de pedidos no está disponible. Intenta de nuevo en unos minutos.","instance":"/pedidos-reportes-service/api/v1/pedidos/revisiones","status":503,"title":"Dependencia no disponible"}
+HTTP 503
+{"detail":"El servicio de pedidos no está disponible. Intenta de nuevo en unos minutos.","instance":"/pedidos-reportes-service/api/v1/pedidos/estadisticas/revisiones","status":503,"title":"Dependencia no disponible"}
+HTTP 503

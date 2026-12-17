@@ -1,0 +1,41 @@
+== mvn test en pedidos-service
+  BUILD SUCCESS
+== mvn test en pedidos-reportes-service
+  BUILD SUCCESS
+== mvn test en pedidos-web-client
+  BUILD SUCCESS
+== mvn test en api-gateway
+  BUILD SUCCESS
+== pedidos-service
+  OK      PedidoRevisionApiContractTest.revisaUnaVezYRechazaElDuplicado
+  OK      PedidoRevisionApiContractTest.validaDatosDeEntrada
+  OK      PedidoRevisionApiContractTest.consultaFiltrada
+  OK      PedidoRevisionIntegrationTest.confirmaRevisionValida
+  OK      PedidoRevisionIntegrationTest.revierteUpdateSiFallaInsert
+  OK      PedidoRevisionIntegrationTest.revierteUpdateSiUniqueRechazaInsert
+  OK      PedidoRevisionIntegrationTest.listaConFiltroDeEstado
+== pedidos-reportes-service
+  OK      PedidosReportesServiceApplicationTests.contextLoads
+  OK      RevisionReporteApiTest.listaRevisiones
+  OK      RevisionReporteApiTest.estadisticas
+  OK      RevisionReporteApiTest.pedidosNoDisponible
+  OK      RevisionReporteApiTest.estadoInvalido
+  OK      RevisionReporteServiceTest.porcentajeCeroSinPedidos
+  OK      RevisionReporteServiceTest.calculaTotalesYPorcentaje
+  OK      RevisionReporteServiceTest.validaElEstado
+== pedidos-web-client
+  OK      SistemaPedidosSpringbootApplicationTests.contextLoads
+  OK      PedidoSecurityIntegrationTest.redirectAnonymousUserToLoginWhenAccessingOrdersPage
+  OK      PedidoSecurityIntegrationTest.rejectPedidoControllerPostWhenConsultaRoleSubmitsValidCsrf
+  OK      PedidoSecurityIntegrationTest.rejectPedidoControllerPostWhenOperadorRoleOmitsCsrfToken
+  OK      SupervisionGatewayClientTest.revisaPorElGateway
+  OK      SupervisionGatewayClientTest.traduceElDuplicado
+  OK      SupervisionGatewayClientTest.consultasDeReportes
+  OK      SupervisionPedidoControllerTest.revisionValidaRedirige
+  OK      SupervisionPedidoControllerTest.mensajeDeDuplicado
+  OK      SupervisionPedidoControllerTest.rechazaSinCsrfOSinRol
+  OK      SupervisionPedidoControllerTest.listaConServicioCaido
+== api-gateway
+  OK      ApiGatewayApplicationTests.contextLoads
+
+Total: 27 pruebas, 0 fallas
