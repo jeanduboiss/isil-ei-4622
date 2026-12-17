@@ -1,7 +1,7 @@
 == Reinicio de datos de prueba
   pedido y pedido_revision vacías; stock LAP-001=10, MON-001=20, TEC-001=30
 
-Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
+Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 14:01:20
 
 == C1 · Registro integrado
   SQL Server> SELECT codigo, nombre, precio, stock FROM dbo.producto_inventario
@@ -11,7 +11,7 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
     MON-001 Monitor 850.00 20
     TEC-001 Teclado 120.00 30
   $ POST {{baseGateway}}/api/v1/pedidos  body={"cliente": "Ana Torres", "productoCodigo": "LAP-001", "cantidad": 2}
-    -> HTTP 201  {"id": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "productoNombre": "Laptop", "precioUnitario": 2500.0, "cantidad": 2, "total": 5000.0, "fecha": "2026-12-17T13:57:21.192704"}
+    -> HTTP 201  {"id": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "productoNombre": "Laptop", "precioUnitario": 2500.0, "cantidad": 2, "total": 5000.0, "fecha": "2026-12-17T14:01:21.961033"}
   MySQL> SELECT id, cliente, producto_codigo, cantidad, total, revisado FROM pedido WHERE id=1
     +----+------------+-----------------+----------+---------+----------+
     | id | cliente    | producto_codigo | cantidad | total   | revisado |
@@ -28,7 +28,7 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
 
 == C2 · Revisión válida
   $ POST {{baseGateway}}/api/v1/pedidos/1/revisiones  body={"observacion": "Conforme"}
-    -> HTTP 201  {"pedidoId": 1, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T13:57:22"}
+    -> HTTP 201  {"pedidoId": 1, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T14:01:22"}
   MySQL> SELECT id, revisado FROM pedido WHERE id=1
     +----+----------+
     | id | revisado |
@@ -39,10 +39,10 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
     +----+-----------+-------------+----------------------------+
     | id | pedido_id | observacion | fecha_revision             |
     +----+-----------+-------------+----------------------------+
-    |  1 |         1 | Conforme    | 2026-12-17 13:57:22.000000 |
+    |  1 |         1 | Conforme    | 2026-12-17 14:01:22.000000 |
     +----+-----------+-------------+----------------------------+
   $ GET {{baseGateway}}/api/v1/reportes/revisiones?estado=REVISADO
-    -> HTTP 200  [{"pedidoId": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "total": 5000.0, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T13:57:22"}]
+    -> HTTP 200  [{"pedidoId": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "total": 5000.0, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T14:01:22"}]
   $ GET {{baseGateway}}/api/v1/reportes/estadisticas/revisiones
     -> HTTP 200  {"totalPedidos": 1, "totalRevisados": 1, "totalPendientes": 0, "porcentajeRevisado": 100.0}
   JSP GET /supervision/pedidos (operador): fila del pedido 1 con REVISADO y observación -> True
@@ -61,7 +61,7 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
 
 == C4 · Validaciones
   $ POST {{baseGateway}}/api/v1/pedidos  body={"cliente": "Luis Ramos", "productoCodigo": "MON-001", "cantidad": 1}
-    -> HTTP 201  {"id": 2, "cliente": "Luis Ramos", "productoCodigo": "MON-001", "productoNombre": "Monitor", "precioUnitario": 850.0, "cantidad": 1, "total": 850.0, "fecha": "2026-12-17T13:57:29.11802"}
+    -> HTTP 201  {"id": 2, "cliente": "Luis Ramos", "productoCodigo": "MON-001", "productoNombre": "Monitor", "precioUnitario": 850.0, "cantidad": 1, "total": 850.0, "fecha": "2026-12-17T14:01:23.922359"}
   $ POST {{baseGateway}}/api/v1/pedidos/2/revisiones  body={"observacion": "   "}
     -> HTTP 400  {"detail": "La observación de la revisión es obligatoria.", "instance": "/api/v1/pedidos/2/revisiones", "status": 400, "title": "Bad Request"}
   $ POST {{baseGateway}}/api/v1/pedidos/999999/revisiones  body={"observacion": "Conforme"}
@@ -81,9 +81,9 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
   $ GET {{baseGateway}}/api/v1/reportes/revisiones?estado=PENDIENTE
     -> HTTP 200  [{"pedidoId": 2, "cliente": "Luis Ramos", "productoCodigo": "MON-001", "total": 850.0, "revisado": false, "observacion": null, "fechaRevision": null}]
   $ GET {{baseGateway}}/api/v1/reportes/revisiones?estado=REVISADO
-    -> HTTP 200  [{"pedidoId": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "total": 5000.0, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T13:57:22"}]
+    -> HTTP 200  [{"pedidoId": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "total": 5000.0, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T14:01:22"}]
   $ GET {{baseGateway}}/api/v1/reportes/revisiones
-    -> HTTP 200  [{"pedidoId": 2, "cliente": "Luis Ramos", "productoCodigo": "MON-001", "total": 850.0, "revisado": false, "observacion": null, "fechaRevision": null}, {"pedidoId": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "total": 5000.0, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T13:57:22"}]
+    -> HTTP 200  [{"pedidoId": 2, "cliente": "Luis Ramos", "productoCodigo": "MON-001", "total": 850.0, "revisado": false, "observacion": null, "fechaRevision": null}, {"pedidoId": 1, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "total": 5000.0, "revisado": true, "observacion": "Conforme", "fechaRevision": "2026-12-17T14:01:22"}]
   $ GET {{baseGateway}}/api/v1/reportes/estadisticas/revisiones
     -> HTTP 200  {"totalPedidos": 2, "totalRevisados": 1, "totalPendientes": 1, "porcentajeRevisado": 50.0}
   => C5 PASS: pendientes=[2], revisados=[1], todos=2, resumen={'totalPedidos': 2, 'totalRevisados': 1, 'totalPendientes': 1, 'porcentajeRevisado': 50.0}
@@ -96,9 +96,9 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
     OK  listaConFiltroDeEstado
   (b) Rollback real en MySQL: disparador temporal que rechaza el INSERT en pedido_revision
   $ POST {{baseGateway}}/api/v1/pedidos  body={"cliente": "Rosa Vega", "productoCodigo": "TEC-001", "cantidad": 1}
-    -> HTTP 201  {"id": 3, "cliente": "Rosa Vega", "productoCodigo": "TEC-001", "productoNombre": "Teclado", "precioUnitario": 120.0, "cantidad": 1, "total": 120.0, "fecha": "2026-12-17T13:58:01.79715"}
+    -> HTTP 201  {"id": 3, "cliente": "Rosa Vega", "productoCodigo": "TEC-001", "productoNombre": "Teclado", "precioUnitario": 120.0, "cantidad": 1, "total": 120.0, "fecha": "2026-12-17T14:01:42.598633"}
   $ POST {{baseGateway}}/api/v1/pedidos/3/revisiones  body={"observacion": "Debe revertirse"}
-    -> HTTP 500  {"detail": "No se pudo completar la operación. La transacción se revirtió y no se guardaron cambios.", "instance": "/api/v1/pedidos/3/revisiones", "status": 500, "title": "Internal Server Error"}
+    -> HTTP 500  {"detail": "No se pudo completar la operación en la base de datos de Pedidos. Los cambios locales se revirtieron.", "instance": "/api/v1/pedidos/3/revisiones", "status": 500, "title": "Internal Server Error"}
   MySQL> SELECT id, revisado FROM pedido WHERE id=3
     +----+----------+
     | id | revisado |
@@ -124,13 +124,21 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
   $ GET {{baseGateway}}/api/v1/inventario/productos/codigo/LAP-001/stock
     -> HTTP 200  {"codigo": "LAP-001", "disponible": true, "productoId": 1, "stock": 8}
   $ GET {{baseGateway}}/api/v1/inventario/productos
-    -> HTTP 200  [{"codigo": "LAP-001", "id": 1, "nombre": "Laptop", "precio": 2500.0, "stock": 8, "version": 2}, {"codigo": "MON-001", "id": 2, "nombre": "Monitor", "precio": 850.0, "stock": 19, "version": 1}, {"codigo": "TEC-001", "id": 3, "nombre": "Teclado", "precio": 120.0, "stock": 29, "version": 3}]
+    -> HTTP 200  [{"codigo": "LAP-001", "id": 1, "nombre": "Laptop", "precio": 2500.0, "stock": 8, "version": 4}, {"codigo": "MON-001", "id": 2, "nombre": "Monitor", "precio": 850.0, "stock": 19, "version": 3}, {"codigo": "TEC-001", "id": 3, "nombre": "Teclado", "precio": 120.0, "stock": 29, "version": 6}]
   $ POST {{baseGateway}}/api/v1/inventario/productos/codigo/LAP-001/reservas  body={"cantidad": 1}
-    -> HTTP 404  {"timestamp": "2026-12-17T18:58:04.563Z", "status": 404, "error": "Not Found", "path": "/api/v1/inventario/productos/codigo/LAP-001/reservas"}
+    -> HTTP 404  {"timestamp": "2026-12-17T19:01:43.285Z", "status": 404, "error": "Not Found", "path": "/api/v1/inventario/productos/codigo/LAP-001/reservas"}
   $ GET {{baseGateway}}/api/v1/pedidos/revisiones
-    -> HTTP 404  {"timestamp": "2026-12-17T18:58:04.585Z", "status": 404, "error": "Not Found", "path": "/api/v1/pedidos/revisiones"}
+    -> HTTP 404  {"timestamp": "2026-12-17T19:01:43.305Z", "status": 404, "error": "Not Found", "path": "/api/v1/pedidos/revisiones"}
   stock LAP-001 sin cambios por la consulta pública: 8
   => C7 PASS: Eureka={'API-GATEWAY': ['UP'], 'PEDIDOS-SERVICE': ['UP'], 'PEDIDOS-REPORTES-SERVICE': ['UP']}; health={'discovery-server': 'UP', 'pedidos-service': 'UP', 'pedidos-reportes-service': 'UP', 'api-gateway': 'UP', 'pedidos-web-client': 'UP'}; stock=200; catálogo=200; reserva=404; revisiones internas=404
+
+== A1 · Consistencia MySQL - SQL Server (reserva confirmada y luego falla MySQL)
+  $ POST {{baseGateway}}/api/v1/pedidos  body={"cliente": "Prueba A1", "productoCodigo": "TEC-001", "cantidad": 1}
+    -> HTTP 500  {"detail": "No se pudo completar la operación en la base de datos de Pedidos. Los cambios locales se revirtieron.", "instance": "/api/v1/pedidos", "status": 500, "title": "Internal Server Error"}
+  MySQL: pedidos 3 -> 3 (el INSERT falló y se revirtió)
+  SQL Server: stock de TEC-001 29 -> 28 (la reserva HTTP ya estaba confirmada)
+  Compensación manual de laboratorio: stock de TEC-001 repuesto a 29
+  => A1 PASS: HTTP 500; pedidos 3 -> 3; stock 29 -> 28 (descuadre reproducido y repuesto a mano)
 
 == Matriz de resultados
   Caso Resultado Observado
@@ -141,3 +149,4 @@ Casos C1-C7 · baseGateway=http://localhost:18080 · 2026-12-17 13:57:10
   C5   PASS      pendientes=[2], revisados=[1], todos=2, resumen={'totalPedidos': 2, 'totalRevisados': 1, 'totalPendientes': 1, 'porcentajeRevisado': 50.0}
   C6   PASS      H2: pruebas de rollback OK; MySQL: HTTP 500, revisado=0, filas 1 -> 1
   C7   PASS      Eureka={'API-GATEWAY': ['UP'], 'PEDIDOS-SERVICE': ['UP'], 'PEDIDOS-REPORTES-SERVICE': ['UP']}; health={'discovery-server': 'UP', 'pedidos-service': 'UP', 'pedidos-reportes-service': 'UP', 'api-gateway': 'UP', 'pedidos-web-client': 'UP'}; stock=200; catálogo=200; reserva=404; revisiones internas=404
+  A1   PASS      HTTP 500; pedidos 3 -> 3; stock 29 -> 28 (descuadre reproducido y repuesto a mano)

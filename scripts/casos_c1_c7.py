@@ -110,6 +110,21 @@ def reiniciar():
     log("  pedido y pedido_revision vacías; stock LAP-001=10, MON-001=20, TEC-001=30")
     log()
 
+def esperar_solucion(segundos=150):
+    """Espera a que el Gateway resuelva Pedidos y Reportes por Eureka (tras arrancar o reiniciar)."""
+    limite = time.time() + segundos
+    while time.time() < limite:
+        try:
+            a = urllib.request.urlopen(GATEWAY + "/api/v1/pedidos", timeout=5).status
+            b = urllib.request.urlopen(GATEWAY + "/api/v1/reportes/estadisticas/revisiones", timeout=5).status
+            if a == 200 and b == 200:
+                return
+        except Exception:
+            pass
+        time.sleep(3)
+    raise SystemExit("La solución no respondió por el Gateway; revisa los servicios y Eureka.")
+
+esperar_solucion()
 if "--reset" in sys.argv:
     reiniciar()
 

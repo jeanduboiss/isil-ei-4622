@@ -47,5 +47,12 @@
     "esperado": "Gateway, Pedidos y Reportes UP en Eureka; health UP en las cinco apps Spring; stock público 200; POST de reserva y lectura interna sin ruta pública (404)",
     "observado": "Eureka={'API-GATEWAY': ['UP'], 'PEDIDOS-SERVICE': ['UP'], 'PEDIDOS-REPORTES-SERVICE': ['UP']}; health={'discovery-server': 'UP', 'pedidos-service': 'UP', 'pedidos-reportes-service': 'UP', 'api-gateway': 'UP', 'pedidos-web-client': 'UP'}; stock=200; catálogo=200; reserva=404; revisiones internas=404",
     "resultado": "PASS"
+  },
+  {
+    "caso": "A1",
+    "titulo": "Consistencia entre MySQL y SQL Server",
+    "esperado": "se documenta el límite: @Transactional no revierte la reserva HTTP; queda un descuadre que exige conciliación",
+    "observado": "HTTP 500; pedidos 3 -> 3; stock 29 -> 28 (descuadre reproducido y repuesto a mano)",
+    "resultado": "PASS"
   }
 ]
