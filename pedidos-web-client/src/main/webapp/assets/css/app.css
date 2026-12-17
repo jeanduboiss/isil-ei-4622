@@ -45,3 +45,12 @@ code { font-family: Consolas, monospace; }
     .titulo-tabla-acciones { flex-direction: column; align-items: stretch; }
     .titulo-tabla-acciones .boton-link { align-self: flex-start; }
 }
+
+/* EI: supervisión de pedidos */
+.etiqueta { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.etiqueta-revisado { background: #effaf1; color: #1e6b31; border: 1px solid #b8ddbf; }
+.etiqueta-pendiente { background: #fff8e6; color: #8a5a00; border: 1px solid #f0d58c; }
+.form-revision { display: flex; gap: 8px; margin: 0; }
+.form-revision input { min-width: 180px; }
+.filtro-estado { display: flex; gap: 10px; align-items: end; margin: 0; }
+.fila-resaltada td { background: #f3f8ff; }

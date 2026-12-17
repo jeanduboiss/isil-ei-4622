@@ -114,6 +114,12 @@
                 <span aria-hidden="true">▦</span>
                 Ver reporte de pedidos
             </a>
+
+            <c:url var="supervisionPedidosUrl" value="/supervision/pedidos"/>
+            <a href="${supervisionPedidosUrl}" class="boton-link boton-link-secundario">
+                <span aria-hidden="true">✓</span>
+                Supervisión de pedidos
+            </a>
         </div>
 
         <div class="tabla-scroll">
